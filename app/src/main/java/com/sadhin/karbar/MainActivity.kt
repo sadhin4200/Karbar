@@ -184,6 +184,14 @@ class MainActivity : Activity() {
 
     private fun refresh() = showTab(tab)
 
+    /** Beautiful popup animation: scale + fade + rise with a soft overshoot. */
+    private fun AlertDialog.Builder.showAnimated(): AlertDialog {
+        val dialog = create()
+        dialog.window?.attributes?.windowAnimations = R.style.PopupAnimation
+        dialog.show()
+        return dialog
+    }
+
     // ------------------------------------------------------------ Home
 
     private fun pageHome() {
@@ -279,7 +287,7 @@ class MainActivity : Activity() {
                 refresh()
             }
             .setNegativeButton("Cancel", null)
-            .show()
+            .showAnimated()
     }
 
     /** Shop detail opens as a popup; inside the popup, scrolling works. */
@@ -357,7 +365,7 @@ class MainActivity : Activity() {
             .setTitle(shop.name)
             .setView(box)
             .setPositiveButton("Close", null)
-            .show()
+            .showAnimated()
     }
 
     /** Product select popup: tick products, set quantity. Scrolls inside popup. */
@@ -456,7 +464,7 @@ class MainActivity : Activity() {
                 refresh()
             }
             .setNegativeButton("Cancel", null)
-            .show()
+            .showAnimated()
     }
 
     private fun collectDialog(shop: Shop, presetAmount: Double? = null) {
@@ -494,7 +502,7 @@ class MainActivity : Activity() {
                 refresh()
             }
             .setNegativeButton("Cancel", null)
-            .show()
+            .showAnimated()
     }
 
     // ------------------------------------------------------------ Products
@@ -540,7 +548,7 @@ class MainActivity : Activity() {
                 refresh()
             }
             .setNegativeButton("Cancel", null)
-            .show()
+            .showAnimated()
     }
 
     private fun productListPopup() {
@@ -592,7 +600,7 @@ class MainActivity : Activity() {
             .setTitle(t("Product List", "পণ্যের তালিকা"))
             .setView(box)
             .setPositiveButton("Close", null)
-            .show()
+            .showAnimated()
     }
 
     private fun editProductDialog(product: Product) {
@@ -623,7 +631,7 @@ class MainActivity : Activity() {
                 refresh()
             }
             .setNegativeButton("Cancel", null)
-            .show()
+            .showAnimated()
     }
 
     // ------------------------------------------------------------ Calculator
@@ -705,7 +713,7 @@ class MainActivity : Activity() {
                 collectDialog(Store.shops[which], presetAmount = value)
             }
             .setNegativeButton("Cancel", null)
-            .show()
+            .showAnimated()
     }
 
     /** Small safe expression evaluator: + − × ÷ % and decimals. */
@@ -960,5 +968,5 @@ class MainActivity : Activity() {
         if (abs(value % 1) < 0.0000001) value.toLong().toString()
         else String.format(Locale.US, "%.2f", value).trimEnd('0').trimEnd('.')
 
-    private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+    private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).showAnimated()
 }
