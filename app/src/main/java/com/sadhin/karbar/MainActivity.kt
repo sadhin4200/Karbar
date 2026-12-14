@@ -6,7 +6,9 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.text.Editable
 import android.text.InputType
+import android.text.TextWatcher
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -377,8 +379,13 @@ class MainActivity : Activity() {
             }
             totalLabel.text = "Total: ${money(total)}"
         }
+        val search = input(t("🔍 Search product...", "🔍 পণ্য খুঁজুন..."))
+        box.addView(search)
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        Store.products.forEach { product ->
+        fun render(query: String) {
+        list.removeAllViews()
+        Store.products.filter { it.name.contains(query.trim(), ignoreCase = true) }
+            .forEach { product ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -406,15 +413,30 @@ class MainActivity : Activity() {
             row.addView(check)
             row.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             row.addView(minus); row.addView(qtyLabel); row.addView(plus)
+            if (selected.containsKey(product.id)) {
+                check.isChecked = true
+                qty = selected[product.id] ?: 1
+                qtyLabel.text = qty.toString()
+            }
             list.addView(row)
             list.addView(divider())
+            }
+        if (list.childCount == 0) {
+            list.addView(label(t("No product found", "কোনো পণ্য পাওয়া যায়নি"), 14f, MUTED))
         }
+        }
+        render("")
+        search.addTextChangedListener(object : TextWatcher {
+            override fun afterTextChanged(e: Editable?) { render(e?.toString() ?: "") }
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+        })
         val scroll = ScrollView(this).apply {
             addView(list)
             layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(360))
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(320))
         }
-        box.addView(scroll)
+        box.addView(scroll, lp(10))
         box.addView(totalLabel, lp(12))
 
         AlertDialog.Builder(this)
@@ -522,12 +544,18 @@ class MainActivity : Activity() {
     }
 
     private fun productListPopup() {
-        if (Store.products.isEmpty()) { toast("No products yet"); return }
-        val list = LinearLayout(this).apply {
+        if (Store.products.isEmpty()) { toast(t("No products yet", "এখনো কোনো পণ্য নেই")); return }
+        val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(8), dp(16), dp(8))
+            setPadding(dp(16), dp(10), dp(16), dp(10))
         }
-        Store.products.forEach { product ->
+        val search = input(t("🔍 Search product...", "🔍 পণ্য খুঁজুন..."))
+        box.addView(search)
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        fun render(query: String) {
+        list.removeAllViews()
+        Store.products.filter { it.name.contains(query.trim(), ignoreCase = true) }
+            .forEach { product ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -543,15 +571,26 @@ class MainActivity : Activity() {
                 .apply { leftMargin = dp(10) })
             list.addView(row)
             list.addView(divider())
+            }
+        if (list.childCount == 0) {
+            list.addView(label(t("No product found", "কোনো পণ্য পাওয়া যায়নি"), 14f, MUTED))
         }
+        }
+        render("")
+        search.addTextChangedListener(object : TextWatcher {
+            override fun afterTextChanged(e: Editable?) { render(e?.toString() ?: "") }
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+        })
         val scroll = ScrollView(this).apply {
             addView(list)
             layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(420))
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(380))
         }
+        box.addView(scroll, lp(10))
         AlertDialog.Builder(this)
-            .setTitle("Product List")
-            .setView(scroll)
+            .setTitle(t("Product List", "পণ্যের তালিকা"))
+            .setView(box)
             .setPositiveButton("Close", null)
             .show()
     }
