@@ -1,0 +1,835 @@
+package com.sadhin.karbar
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.text.InputType
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.CheckBox
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import java.text.NumberFormat
+import java.util.Locale
+import kotlin.math.abs
+
+/**
+ * Karbar — professional sales & collection app.
+ *
+ * Design rule: every page fits one screen (no page scroll).
+ * Only the shop list scrolls; long lists open in a popup where scrolling works.
+ */
+class MainActivity : Activity() {
+
+    companion object {
+        val GREEN = Color.parseColor("#0B6B4F")
+        val GREEN_DARK = Color.parseColor("#084C38")
+        val GREEN_LIGHT = Color.parseColor("#E6F4EE")
+        val BG = Color.parseColor("#F4F7F5")
+        val CARD = Color.WHITE
+        val TEXT = Color.parseColor("#12211B")
+        val MUTED = Color.parseColor("#64756C")
+        val RED = Color.parseColor("#D64545")
+        val AMBER = Color.parseColor("#E8A13A")
+        val BORDER = Color.parseColor("#DCE7E0")
+    }
+
+    private lateinit var content: LinearLayout
+    private var tab = 0
+    private val tabButtons = mutableListOf<TextView>()
+
+    // Calculator state
+    private var calcExpr = ""
+    private var calcDisplay: TextView? = null
+    private var calcResult: TextView? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Store.load(this)
+        setContentView(buildRoot())
+        showTab(0)
+    }
+
+    // ------------------------------------------------------------ root / nav
+
+    private fun buildRoot(): View {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(BG)
+        }
+        // Header
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(GREEN)
+            setPadding(dp(18), dp(14), dp(18), dp(14))
+        }
+        val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        titles.addView(label("Karbar", 24f, Color.WHITE, true))
+        titles.addView(label("Sales · Delivery · Collection", 12f, Color.parseColor("#BFE6D6")))
+        header.addView(titles, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        header.addView(label(Store.today(), 13f, Color.WHITE, true))
+        root.addView(header)
+
+        content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(14), dp(16), dp(10))
+        }
+        root.addView(content, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+
+        // Bottom navigation
+        val nav = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setBackgroundColor(Color.WHITE)
+            setPadding(dp(6), dp(8), dp(6), dp(10))
+            elevation = dp(8).toFloat()
+        }
+        val tabs = listOf(
+            "🏠\nHome", "🏪\nShops", "📦\nProducts", "🧮\nCalculator", "📊\nReport"
+        )
+        tabs.forEachIndexed { i, title ->
+            val b = TextView(this).apply {
+                text = title
+                gravity = Gravity.CENTER
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                setPadding(0, dp(6), 0, dp(6))
+                isClickable = true
+                setOnClickListener { showTab(i) }
+            }
+            tabButtons.add(b)
+            nav.addView(b, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        root.addView(nav)
+        return root
+    }
+
+    private fun showTab(i: Int) {
+        tab = i
+        tabButtons.forEachIndexed { idx, b ->
+            val active = idx == i
+            b.setTextColor(if (active) GREEN else MUTED)
+            b.typeface = if (active) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            b.background = if (active) rounded(GREEN_LIGHT, 14) else null
+        }
+        content.removeAllViews()
+        when (i) {
+            0 -> pageHome()
+            1 -> pageShops()
+            2 -> pageProducts()
+            3 -> pageCalculator()
+            else -> pageReport()
+        }
+    }
+
+    private fun refresh() = showTab(tab)
+
+    // ------------------------------------------------------------ Home
+
+    private fun pageHome() {
+        content.addView(label("Today's Summary", 18f, TEXT, true))
+        val row1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        row1.addView(statCard("Collection", money(Store.todayCollection()), GREEN),
+            weightLp(right = 8))
+        row1.addView(statCard("Memo Total", money(Store.todayMemoTotal()), TEXT), weightLp())
+        content.addView(row1, lp(12))
+
+        val row2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        row2.addView(statCard("Delivered", "${Store.todayDeliveries()} memos", TEXT), weightLp(right = 8))
+        row2.addView(statCard("Pending", "${Store.pendingDeliveries()} memos", AMBER), weightLp())
+        content.addView(row2, lp(10))
+
+        val dueCard = card()
+        dueCard.addView(label("Total Due (All Shops)", 13f, MUTED, true))
+        dueCard.addView(label(money(Store.totalDue()), 30f, RED, true), lp(4))
+        dueCard.addView(label("${Store.shops.size} shops · ${Store.products.size} products", 13f, MUTED), lp(4))
+        content.addView(dueCard, lp(12))
+
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        actions.addView(primaryButton("＋ Add Shop") { addShopDialog() }, weightLp(right = 8))
+        actions.addView(primaryButton("＋ Add Product") { addProductDialog() }, weightLp())
+        content.addView(actions, lp(12))
+
+        content.addView(secondaryButton("🧮  Calculator — hisab kore dokane add") { showTab(3) }, lp(10))
+        content.addView(label("Tap a shop in the Shops tab to create a memo, confirm delivery and collect payment.",
+            13f, MUTED), lp(14))
+    }
+
+    // ------------------------------------------------------------ Shops (only scrolling list)
+
+    private fun pageShops() {
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        head.addView(label("Shops (${Store.shops.size})", 18f, TEXT, true),
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        head.addView(primaryButton("＋ Add Shop") { addShopDialog() })
+        content.addView(head)
+
+        if (Store.shops.isEmpty()) {
+            content.addView(label("No shops yet. Tap “Add Shop” to start.", 14f, MUTED), lp(20))
+            return
+        }
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        Store.shops.sortedByDescending { Store.shopDue(it.id) }.forEach { shop ->
+            val due = Store.shopDue(shop.id)
+            val row = card()
+            row.isClickable = true
+            row.setOnClickListener { shopDetailPopup(shop) }
+            val top = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            top.addView(label(shop.name, 16f, TEXT, true),
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            top.addView(label(
+                if (due > 0.5) "Due ${money(due)}" else "Clear",
+                14f, if (due > 0.5) RED else GREEN, true))
+            row.addView(top)
+            val sub = listOf(shop.address, shop.phone).filter { it.isNotBlank() }.joinToString(" · ")
+            if (sub.isNotEmpty()) row.addView(label(sub, 13f, MUTED), lp(3))
+            list.addView(row, lp(10))
+        }
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            addView(list)
+        }
+        content.addView(scroll, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(6) })
+    }
+
+    private fun addShopDialog() {
+        val box = formBox()
+        val name = input("Shop name *")
+        val phone = input("Phone (optional)", InputType.TYPE_CLASS_PHONE)
+        val address = input("Address / area (optional)")
+        box.addView(name); box.addView(phone, lp(10)); box.addView(address, lp(10))
+        AlertDialog.Builder(this)
+            .setTitle("Add Shop")
+            .setView(box)
+            .setPositiveButton("Save") { _, _ ->
+                val n = name.text.toString().trim()
+                if (n.isEmpty()) { toast("Shop name is required"); return@setPositiveButton }
+                Store.shops.add(Shop(System.currentTimeMillis(), n,
+                    phone.text.toString().trim(), address.text.toString().trim()))
+                Store.save(this)
+                toast("Shop added: $n")
+                refresh()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    /** Shop detail opens as a popup; inside the popup, scrolling works. */
+    private fun shopDetailPopup(shop: Shop) {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(14), dp(18), dp(14))
+        }
+        val due = Store.shopDue(shop.id)
+        box.addView(label("Due: ${money(due)}", 20f, if (due > 0.5) RED else GREEN, true))
+        val sub = listOf(shop.address, shop.phone).filter { it.isNotBlank() }.joinToString(" · ")
+        if (sub.isNotEmpty()) box.addView(label(sub, 13f, MUTED), lp(4))
+
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        actions.addView(primaryButton("🧾 New Memo") { newMemoPopup(shop) }, weightLp(right = 8))
+        actions.addView(primaryButton("💰 Collect") { collectDialog(shop) }, weightLp())
+        box.addView(actions, lp(14))
+
+        box.addView(label("Recent Memos & Payments", 15f, TEXT, true), lp(16))
+        val history = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val shopMemos = Store.memos.filter { it.shopId == shop.id }.sortedByDescending { it.id }
+        val shopPays = Store.payments.filter { it.shopId == shop.id }.sortedByDescending { it.id }
+        if (shopMemos.isEmpty() && shopPays.isEmpty()) {
+            history.addView(label("No memo or payment yet.", 13f, MUTED), lp(8))
+        }
+        shopMemos.take(10).forEach { memo ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(8), 0, dp(8))
+            }
+            val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            texts.addView(label("Memo ${memo.date} · ${memo.items.size} items", 14f, TEXT, true))
+            texts.addView(label(
+                memo.items.joinToString(", ") { "${it.name} ×${it.qty}" }, 12f, MUTED), lp(2))
+            row.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            val right = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.END
+            }
+            right.addView(label(money(memo.total), 14f, TEXT, true))
+            val status = label(if (memo.delivered) "✓ Delivered" else "Tap: Deliver",
+                12f, if (memo.delivered) GREEN else AMBER, true)
+            status.isClickable = !memo.delivered
+            status.setOnClickListener {
+                memo.delivered = true
+                Store.save(this)
+                toast("Delivery confirmed")
+                refresh()
+            }
+            right.addView(status, lp(2))
+            row.addView(right)
+            history.addView(row)
+            history.addView(divider())
+        }
+        shopPays.take(10).forEach { pay ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, dp(8), 0, dp(8))
+            }
+            row.addView(label("Payment ${pay.date} · ${pay.method}", 14f, TEXT),
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(label(money(pay.amount), 14f, GREEN, true))
+            history.addView(row)
+            history.addView(divider())
+        }
+        val scroll = ScrollView(this).apply {
+            addView(history)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(300))
+        }
+        box.addView(scroll, lp(6))
+
+        AlertDialog.Builder(this)
+            .setTitle(shop.name)
+            .setView(box)
+            .setPositiveButton("Close", null)
+            .show()
+    }
+
+    /** Product select popup: tick products, set quantity. Scrolls inside popup. */
+    private fun newMemoPopup(shop: Shop) {
+        if (Store.products.isEmpty()) {
+            toast("Add products first (Products tab)")
+            showTab(2)
+            return
+        }
+        val selected = mutableMapOf<Long, Int>() // productId -> qty
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+        }
+        val totalLabel = label("Total: ${money(0.0)}", 17f, GREEN, true)
+        fun updateTotal() {
+            val total = selected.entries.sumOf { (pid, qty) ->
+                (Store.products.firstOrNull { it.id == pid }?.price ?: 0.0) * qty
+            }
+            totalLabel.text = "Total: ${money(total)}"
+        }
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        Store.products.forEach { product ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(6), 0, dp(6))
+            }
+            val check = CheckBox(this)
+            val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            texts.addView(label(product.name, 15f, TEXT, true))
+            texts.addView(label("${money(product.price)} / ${product.unit}", 12f, MUTED), lp(2))
+            val minus = smallButton("−")
+            val qtyLabel = label("1", 16f, TEXT, true).apply {
+                gravity = Gravity.CENTER
+                minWidth = dp(34)
+            }
+            val plus = smallButton("＋")
+            var qty = 1
+            fun sync() {
+                qtyLabel.text = qty.toString()
+                if (check.isChecked) selected[product.id] = qty else selected.remove(product.id)
+                updateTotal()
+            }
+            check.setOnCheckedChangeListener { _, _ -> sync() }
+            minus.setOnClickListener { if (qty > 1) { qty--; sync() } }
+            plus.setOnClickListener { qty++; sync() }
+            row.addView(check)
+            row.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(minus); row.addView(qtyLabel); row.addView(plus)
+            list.addView(row)
+            list.addView(divider())
+        }
+        val scroll = ScrollView(this).apply {
+            addView(list)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(360))
+        }
+        box.addView(scroll)
+        box.addView(totalLabel, lp(12))
+
+        AlertDialog.Builder(this)
+            .setTitle("New Memo — ${shop.name}")
+            .setView(box)
+            .setPositiveButton("Save Memo") { _, _ ->
+                if (selected.isEmpty()) { toast("Tick at least one product"); return@setPositiveButton }
+                val items = selected.entries.mapNotNull { (pid, qty) ->
+                    Store.products.firstOrNull { it.id == pid }?.let {
+                        MemoItem(it.id, it.name, it.price, qty)
+                    }
+                }.toMutableList()
+                Store.memos.add(Memo(System.currentTimeMillis(), shop.id,
+                    Store.today(), items, delivered = false))
+                Store.save(this)
+                toast("Memo saved for ${shop.name}")
+                refresh()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun collectDialog(shop: Shop, presetAmount: Double? = null) {
+        val box = formBox()
+        val due = Store.shopDue(shop.id)
+        box.addView(label("Due: ${money(due)}", 15f, if (due > 0.5) RED else GREEN, true))
+        val amount = input("Amount received (৳)",
+            InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+        if (presetAmount != null) amount.setText(trimNumber(presetAmount))
+        box.addView(amount, lp(10))
+        var method = "Cash"
+        val methods = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val methodButtons = mutableListOf<Button>()
+        listOf("Cash", "bKash", "Nagad", "Bank").forEach { m ->
+            val b = smallButton(m)
+            b.setOnClickListener {
+                method = m
+                methodButtons.forEach { it.alpha = if (it === b) 1f else 0.45f }
+            }
+            if (m != "Cash") b.alpha = 0.45f
+            methodButtons.add(b)
+            methods.addView(b, weightLp(right = 6))
+        }
+        box.addView(methods, lp(12))
+        AlertDialog.Builder(this)
+            .setTitle("Collect — ${shop.name}")
+            .setView(box)
+            .setPositiveButton("Save") { _, _ ->
+                val value = amount.text.toString().toDoubleOrNull()
+                if (value == null || value <= 0) { toast("Enter a valid amount"); return@setPositiveButton }
+                Store.payments.add(Payment(System.currentTimeMillis(), shop.id,
+                    Store.today(), value, method))
+                Store.save(this)
+                toast("Collected ${money(value)} from ${shop.name}")
+                refresh()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    // ------------------------------------------------------------ Products
+
+    private fun pageProducts() {
+        content.addView(label("Products (${Store.products.size})", 18f, TEXT, true))
+        content.addView(label("Full product list with price. Add a product with its price; " +
+            "it appears in memo selection automatically.", 13f, MUTED), lp(6))
+
+        val summary = card()
+        summary.addView(label("Total Products", 13f, MUTED, true))
+        summary.addView(label("${Store.products.size}", 30f, TEXT, true), lp(4))
+        content.addView(summary, lp(14))
+
+        content.addView(primaryButton("＋ Add Product (name + price)") { addProductDialog() }, lp(14))
+        content.addView(secondaryButton("📦  View Product List") { productListPopup() }, lp(10))
+        content.addView(label("Product list opens in a popup — scroll there, page stays fixed.",
+            13f, MUTED), lp(14))
+    }
+
+    private fun addProductDialog() {
+        val box = formBox()
+        val name = input("Product name *")
+        val price = input("Price (৳) *",
+            InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+        val unit = input("Unit (pcs / packet / carton)")
+        unit.setText("pcs")
+        box.addView(name); box.addView(price, lp(10)); box.addView(unit, lp(10))
+        AlertDialog.Builder(this)
+            .setTitle("Add Product")
+            .setView(box)
+            .setPositiveButton("Save") { _, _ ->
+                val n = name.text.toString().trim()
+                val p = price.text.toString().toDoubleOrNull()
+                if (n.isEmpty() || p == null || p < 0) {
+                    toast("Product name and price are required")
+                    return@setPositiveButton
+                }
+                Store.products.add(Product(System.currentTimeMillis(), n, p,
+                    unit.text.toString().trim().ifEmpty { "pcs" }))
+                Store.save(this)
+                toast("Product added: $n")
+                refresh()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun productListPopup() {
+        if (Store.products.isEmpty()) { toast("No products yet"); return }
+        val list = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(8), dp(16), dp(8))
+        }
+        Store.products.forEach { product ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(9), 0, dp(9))
+            }
+            row.addView(label(product.name, 15f, TEXT, true),
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(label("${money(product.price)} / ${product.unit}", 14f, GREEN, true))
+            val edit = smallButton("Edit")
+            edit.setOnClickListener { editProductDialog(product) }
+            row.addView(edit, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                .apply { leftMargin = dp(10) })
+            list.addView(row)
+            list.addView(divider())
+        }
+        val scroll = ScrollView(this).apply {
+            addView(list)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(420))
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Product List")
+            .setView(scroll)
+            .setPositiveButton("Close", null)
+            .show()
+    }
+
+    private fun editProductDialog(product: Product) {
+        val box = formBox()
+        val name = input("Product name").apply { setText(product.name) }
+        val price = input("Price (৳)",
+            InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+            .apply { setText(trimNumber(product.price)) }
+        val unit = input("Unit").apply { setText(product.unit) }
+        box.addView(name); box.addView(price, lp(10)); box.addView(unit, lp(10))
+        AlertDialog.Builder(this)
+            .setTitle("Edit Product")
+            .setView(box)
+            .setPositiveButton("Save") { _, _ ->
+                val p = price.text.toString().toDoubleOrNull()
+                if (name.text.isBlank() || p == null) { toast("Name and price required"); return@setPositiveButton }
+                product.name = name.text.toString().trim()
+                product.price = p
+                product.unit = unit.text.toString().trim().ifEmpty { "pcs" }
+                Store.save(this)
+                toast("Product updated")
+                refresh()
+            }
+            .setNeutralButton("Delete") { _, _ ->
+                Store.products.remove(product)
+                Store.save(this)
+                toast("Product deleted")
+                refresh()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    // ------------------------------------------------------------ Calculator
+
+    private fun pageCalculator() {
+        content.addView(label("Calculator", 18f, TEXT, true))
+        val displayCard = card()
+        calcExpr = ""
+        calcDisplay = label("0", 34f, TEXT, true).apply { gravity = Gravity.END }
+        calcResult = label("", 16f, GREEN, true).apply { gravity = Gravity.END }
+        displayCard.addView(calcDisplay)
+        displayCard.addView(calcResult, lp(4))
+        content.addView(displayCard, lp(12))
+
+        val keys = listOf(
+            listOf("C", "⌫", "%", "÷"),
+            listOf("7", "8", "9", "×"),
+            listOf("4", "5", "6", "−"),
+            listOf("1", "2", "3", "+"),
+            listOf("0", "00", ".", "=")
+        )
+        keys.forEach { rowKeys ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            rowKeys.forEachIndexed { idx, key ->
+                val b = Button(this).apply {
+                    text = key
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+                    typeface = Typeface.DEFAULT_BOLD
+                    isAllCaps = false
+                    setTextColor(when (key) {
+                        "=", "÷", "×", "−", "+", "%" -> Color.WHITE
+                        "C", "⌫" -> RED
+                        else -> TEXT
+                    })
+                    background = rounded(
+                        when (key) {
+                            "=" -> GREEN
+                            "÷", "×", "−", "+", "%" -> Color.parseColor("#2E8B6E")
+                            else -> Color.WHITE
+                        }, 16)
+                    setOnClickListener { calcKey(key) }
+                }
+                row.addView(b, LinearLayout.LayoutParams(0, dp(58), 1f).apply {
+                    if (idx < 3) rightMargin = dp(8)
+                })
+            }
+            content.addView(row, lp(8))
+        }
+
+        content.addView(primaryButton("🏪  Add Result to Shop") { calcAddToShop() }, lp(12))
+        content.addView(label("Hisab shesh-e result-ta sorasori dokaner collection-e add kora jabe.",
+            13f, MUTED), lp(10))
+    }
+
+    private fun calcKey(key: String) {
+        when (key) {
+            "C" -> calcExpr = ""
+            "⌫" -> calcExpr = calcExpr.dropLast(1)
+            "=" -> {
+                val value = evaluate(calcExpr)
+                if (value != null) calcExpr = trimNumber(value)
+            }
+            else -> calcExpr += key
+        }
+        calcDisplay?.text = calcExpr.ifEmpty { "0" }
+        val value = evaluate(calcExpr)
+        calcResult?.text = if (value != null && calcExpr.any { it in "÷×−+%" })
+            "= ${money(value)}" else ""
+    }
+
+    private fun calcAddToShop() {
+        val value = evaluate(calcExpr)
+        if (value == null || value <= 0) { toast("Age calculator-e hisab koro"); return }
+        if (Store.shops.isEmpty()) { toast("Age dokan add koro (Shops tab)"); showTab(1); return }
+        val names = Store.shops.map { "${it.name}  (Due ${money(Store.shopDue(it.id))})" }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("Add ${money(value)} to which shop?")
+            .setItems(names) { _, which ->
+                collectDialog(Store.shops[which], presetAmount = value)
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    /** Small safe expression evaluator: + − × ÷ % and decimals. */
+    private fun evaluate(expr: String): Double? {
+        if (expr.isBlank()) return null
+        return try {
+            val tokens = mutableListOf<Any>()
+            var num = StringBuilder()
+            fun flush() {
+                if (num.isNotEmpty()) {
+                    tokens.add(num.toString().toDouble())
+                    num = StringBuilder()
+                }
+            }
+            for (ch in expr) {
+                when {
+                    ch.isDigit() || ch == '.' -> num.append(ch)
+                    ch in "÷×−+%" -> { flush(); tokens.add(ch) }
+                    else -> return null
+                }
+            }
+            flush()
+            if (tokens.isEmpty() || tokens.last() is Char) return null
+            // First pass: × ÷ %
+            val pass1 = mutableListOf<Any>()
+            var i = 0
+            while (i < tokens.size) {
+                val t = tokens[i]
+                if (t is Char && (t == '×' || t == '÷' || t == '%')) {
+                    val left = pass1.removeAt(pass1.lastIndex) as Double
+                    val right = tokens[i + 1] as Double
+                    pass1.add(when (t) {
+                        '×' -> left * right
+                        '÷' -> if (right == 0.0) return null else left / right
+                        else -> left * right / 100.0
+                    })
+                    i += 2
+                } else {
+                    pass1.add(t); i++
+                }
+            }
+            var result = pass1[0] as Double
+            i = 1
+            while (i < pass1.size) {
+                val op = pass1[i] as Char
+                val right = pass1[i + 1] as Double
+                result = if (op == '+') result + right else result - right
+                i += 2
+            }
+            if (result.isNaN() || result.isInfinite()) null else result
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    // ------------------------------------------------------------ Report
+
+    private fun pageReport() {
+        content.addView(label("Daily Report", 18f, TEXT, true))
+        content.addView(label(Store.today(), 13f, MUTED), lp(4))
+
+        val card1 = card()
+        card1.addView(reportRow("Memo total today", money(Store.todayMemoTotal())))
+        card1.addView(divider(), lp(8))
+        card1.addView(reportRow("Collection today", money(Store.todayCollection())), lp(8))
+        card1.addView(divider(), lp(8))
+        card1.addView(reportRow("Delivered memos", "${Store.todayDeliveries()}"), lp(8))
+        card1.addView(divider(), lp(8))
+        card1.addView(reportRow("Pending deliveries", "${Store.pendingDeliveries()}"), lp(8))
+        content.addView(card1, lp(14))
+
+        val card2 = card()
+        card2.addView(label("Total Due (All Shops)", 13f, MUTED, true))
+        card2.addView(label(money(Store.totalDue()), 28f, RED, true), lp(4))
+        content.addView(card2, lp(12))
+
+        content.addView(label("Top Due Shops", 15f, TEXT, true), lp(16))
+        val top = Store.shops
+            .map { it to Store.shopDue(it.id) }
+            .filter { it.second > 0.5 }
+            .sortedByDescending { it.second }
+            .take(3)
+        if (top.isEmpty()) {
+            content.addView(label("No due. Sob dokan clear! 🎉", 14f, GREEN, true), lp(8))
+        } else {
+            top.forEach { (shop, due) ->
+                val row = card()
+                row.isClickable = true
+                row.setOnClickListener { shopDetailPopup(shop) }
+                val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                line.addView(label(shop.name, 15f, TEXT, true),
+                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                line.addView(label(money(due), 15f, RED, true))
+                row.addView(line)
+                content.addView(row, lp(8))
+            }
+        }
+        content.addView(label("About: Karbar by MD SADIQUL ISLAM · Gaibandha Govt. College",
+            12f, MUTED), lp(16))
+    }
+
+    private fun reportRow(title: String, value: String): View {
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        row.addView(label(title, 15f, TEXT),
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(label(value, 15f, TEXT, true))
+        return row
+    }
+
+    // ------------------------------------------------------------ UI helpers
+
+    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+
+    private fun lp(top: Int) = LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+    ).apply { topMargin = dp(top) }
+
+    private fun weightLp(right: Int = 0) = LinearLayout.LayoutParams(
+        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+    ).apply { rightMargin = dp(right) }
+
+    private fun rounded(color: Int, radius: Int, stroke: Int? = null) = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        cornerRadius = dp(radius).toFloat()
+        setColor(color)
+        if (stroke != null) setStroke(dp(1), stroke)
+    }
+
+    private fun label(text: String, size: Float, color: Int, bold: Boolean = false) =
+        TextView(this).apply {
+            this.text = text
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
+            setTextColor(color)
+            if (bold) typeface = Typeface.DEFAULT_BOLD
+        }
+
+    private fun card(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = rounded(CARD, 18, BORDER)
+        setPadding(dp(16), dp(14), dp(16), dp(14))
+        elevation = dp(2).toFloat()
+    }
+
+    private fun statCard(title: String, value: String, color: Int): View {
+        val c = card()
+        c.addView(label(title, 12f, MUTED, true))
+        c.addView(label(value, 20f, color, true), lp(4))
+        return c
+    }
+
+    private fun primaryButton(text: String, onClick: () -> Unit) = Button(this).apply {
+        this.text = text
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+        typeface = Typeface.DEFAULT_BOLD
+        isAllCaps = false
+        setTextColor(Color.WHITE)
+        background = rounded(GREEN, 14)
+        setPadding(dp(16), dp(12), dp(16), dp(12))
+        setOnClickListener { onClick() }
+    }
+
+    private fun secondaryButton(text: String, onClick: () -> Unit) = Button(this).apply {
+        this.text = text
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+        typeface = Typeface.DEFAULT_BOLD
+        isAllCaps = false
+        setTextColor(GREEN_DARK)
+        background = rounded(GREEN_LIGHT, 14, BORDER)
+        setPadding(dp(16), dp(12), dp(16), dp(12))
+        setOnClickListener { onClick() }
+    }
+
+    private fun smallButton(text: String) = Button(this).apply {
+        this.text = text
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+        typeface = Typeface.DEFAULT_BOLD
+        isAllCaps = false
+        setTextColor(GREEN_DARK)
+        background = rounded(GREEN_LIGHT, 12, BORDER)
+        minWidth = dp(44)
+        setPadding(dp(10), dp(6), dp(10), dp(6))
+    }
+
+    private fun input(hint: String, type: Int = InputType.TYPE_CLASS_TEXT) = EditText(this).apply {
+        this.hint = hint
+        inputType = type
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+        setTextColor(TEXT)
+        setHintTextColor(MUTED)
+        background = rounded(Color.WHITE, 12, BORDER)
+        setPadding(dp(14), dp(12), dp(14), dp(12))
+    }
+
+    private fun formBox() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(18), dp(14), dp(18), dp(6))
+    }
+
+    private fun divider() = View(this).apply {
+        setBackgroundColor(BORDER)
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
+    }
+
+    private fun money(value: Double): String {
+        val fmt = NumberFormat.getNumberInstance(Locale("en", "IN"))
+        fmt.maximumFractionDigits = if (abs(value % 1) < 0.005) 0 else 2
+        return "৳" + fmt.format(value)
+    }
+
+    private fun trimNumber(value: Double): String =
+        if (abs(value % 1) < 0.0000001) value.toLong().toString()
+        else String.format(Locale.US, "%.2f", value).trimEnd('0').trimEnd('.')
+
+    private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+}
