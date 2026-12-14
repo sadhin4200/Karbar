@@ -13,6 +13,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.CheckBox
+import android.widget.ImageView
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -44,6 +45,10 @@ class MainActivity : Activity() {
     }
 
     private lateinit var content: LinearLayout
+    private var langBn = false
+
+    /** Bilingual text: English / Bangla, switched from the header. */
+    private fun t(en: String, bn: String): String = if (langBn) bn else en
     private var tab = 0
     private val tabButtons = mutableListOf<TextView>()
 
@@ -55,6 +60,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Store.load(this)
+        langBn = getSharedPreferences("karbar_ui", MODE_PRIVATE).getBoolean("lang_bn", false)
         setContentView(buildRoot())
         showTab(0)
     }
@@ -70,14 +76,45 @@ class MainActivity : Activity() {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(GREEN)
-            setPadding(dp(18), dp(14), dp(18), dp(14))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.parseColor("#063F2E"), GREEN, Color.parseColor("#12A150"))
+            )
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            elevation = dp(6).toFloat()
         }
+        val logo = ImageView(this).apply {
+            setImageResource(R.drawable.logo)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = rounded(Color.WHITE, 16)
+            clipToOutline = true
+            elevation = dp(4).toFloat()
+        }
+        header.addView(logo, LinearLayout.LayoutParams(dp(54), dp(54)).apply {
+            rightMargin = dp(12)
+        })
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         titles.addView(label("Karbar", 24f, Color.WHITE, true))
-        titles.addView(label("Sales · Delivery · Collection", 12f, Color.parseColor("#BFE6D6")))
+        titles.addView(label(t("Sales · Delivery · Collection", "বিক্রয় · ডেলিভারি · সংগ্রহ"), 12f, Color.parseColor("#BFE6D6")))
         header.addView(titles, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        header.addView(label(Store.today(), 13f, Color.WHITE, true))
+        val langSwitch = TextView(this).apply {
+            text = if (langBn) "EN" else "বাংলা"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(GREEN_DARK)
+            gravity = Gravity.CENTER
+            background = rounded(Color.parseColor("#F5C542"), 999)
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+            isClickable = true
+            setOnClickListener {
+                langBn = !langBn
+                getSharedPreferences("karbar_ui", MODE_PRIVATE)
+                    .edit().putBoolean("lang_bn", langBn).apply()
+                setContentView(buildRoot())
+                showTab(tab)
+            }
+        }
+        header.addView(langSwitch)
         root.addView(header)
 
         content = LinearLayout(this).apply {
@@ -94,17 +131,26 @@ class MainActivity : Activity() {
             setPadding(dp(6), dp(8), dp(6), dp(10))
             elevation = dp(8).toFloat()
         }
-        val tabs = listOf(
+        val tabs = if (langBn) listOf(
+            "🏠\nহোম", "🏪\nদোকান", "📦\nপণ্য", "🧮\nক্যালকুলেটর", "📊\nরিপোর্ট"
+        ) else listOf(
             "🏠\nHome", "🏪\nShops", "📦\nProducts", "🧮\nCalculator", "📊\nReport"
         )
         tabs.forEachIndexed { i, title ->
             val b = TextView(this).apply {
                 text = title
                 gravity = Gravity.CENTER
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-                setPadding(0, dp(6), 0, dp(6))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                setLineSpacing(0f, 1.15f)
+                setPadding(0, dp(8), 0, dp(8))
                 isClickable = true
-                setOnClickListener { showTab(i) }
+                setOnClickListener {
+                    animate().scaleX(0.88f).scaleY(0.88f).setDuration(90)
+                        .withEndAction {
+                            animate().scaleX(1f).scaleY(1f).setDuration(160).start()
+                        }.start()
+                    showTab(i)
+                }
             }
             tabButtons.add(b)
             nav.addView(b, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -122,6 +168,9 @@ class MainActivity : Activity() {
             b.background = if (active) rounded(GREEN_LIGHT, 14) else null
         }
         content.removeAllViews()
+        content.alpha = 0f
+        content.translationY = dp(18).toFloat()
+        content.animate().alpha(1f).translationY(0f).setDuration(320).start()
         when (i) {
             0 -> pageHome()
             1 -> pageShops()
@@ -136,31 +185,32 @@ class MainActivity : Activity() {
     // ------------------------------------------------------------ Home
 
     private fun pageHome() {
-        content.addView(label("Today's Summary", 18f, TEXT, true))
+        content.addView(label(t("Today's Summary", "আজকের হিসাব"), 18f, TEXT, true))
         val row1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        row1.addView(statCard("Collection", money(Store.todayCollection()), GREEN),
+        row1.addView(statCard(t("Collection", "সংগ্রহ"), money(Store.todayCollection()), GREEN),
             weightLp(right = 8))
-        row1.addView(statCard("Memo Total", money(Store.todayMemoTotal()), TEXT), weightLp())
+        row1.addView(statCard(t("Memo Total", "মেমো মোট"), money(Store.todayMemoTotal()), TEXT), weightLp())
         content.addView(row1, lp(12))
 
         val row2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        row2.addView(statCard("Delivered", "${Store.todayDeliveries()} memos", TEXT), weightLp(right = 8))
-        row2.addView(statCard("Pending", "${Store.pendingDeliveries()} memos", AMBER), weightLp())
+        row2.addView(statCard(t("Delivered", "ডেলিভারি"), "${Store.todayDeliveries()} " + t("memos", "মেমো"), TEXT), weightLp(right = 8))
+        row2.addView(statCard(t("Pending", "বাকি ডেলিভারি"), "${Store.pendingDeliveries()} " + t("memos", "মেমো"), AMBER), weightLp())
         content.addView(row2, lp(10))
 
         val dueCard = card()
-        dueCard.addView(label("Total Due (All Shops)", 13f, MUTED, true))
+        dueCard.addView(label(t("Total Due (All Shops)", "মোট বাকি (সব দোকান)"), 13f, MUTED, true))
         dueCard.addView(label(money(Store.totalDue()), 30f, RED, true), lp(4))
-        dueCard.addView(label("${Store.shops.size} shops · ${Store.products.size} products", 13f, MUTED), lp(4))
+        dueCard.addView(label("${Store.shops.size} " + t("shops", "দোকান") + " · ${Store.products.size} " + t("products", "পণ্য"), 13f, MUTED), lp(4))
         content.addView(dueCard, lp(12))
 
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        actions.addView(primaryButton("＋ Add Shop") { addShopDialog() }, weightLp(right = 8))
-        actions.addView(primaryButton("＋ Add Product") { addProductDialog() }, weightLp())
+        actions.addView(primaryButton(t("＋ Add Shop", "＋ দোকান যোগ")) { addShopDialog() }, weightLp(right = 8))
+        actions.addView(primaryButton(t("＋ Add Product", "＋ পণ্য যোগ")) { addProductDialog() }, weightLp())
         content.addView(actions, lp(12))
 
-        content.addView(secondaryButton("🧮  Calculator — hisab kore dokane add") { showTab(3) }, lp(10))
-        content.addView(label("Tap a shop in the Shops tab to create a memo, confirm delivery and collect payment.",
+        content.addView(secondaryButton(t("🧮  Calculator — add result to a shop", "🧮  ক্যালকুলেটর — হিসাব করে দোকানে যোগ")) { showTab(3) }, lp(10))
+        content.addView(developerCard(), lp(14))
+        content.addView(label(t("Tap a shop in the Shops tab to create a memo, confirm delivery and collect payment.", "দোকান ট্যাবে কোনো দোকানে চাপ দিয়ে মেমো তৈরি, ডেলিভারি নিশ্চিত ও টাকা সংগ্রহ করুন।"),
             13f, MUTED), lp(14))
     }
 
@@ -171,13 +221,13 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        head.addView(label("Shops (${Store.shops.size})", 18f, TEXT, true),
+        head.addView(label(t("Shops", "দোকান") + " (${Store.shops.size})", 18f, TEXT, true),
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        head.addView(primaryButton("＋ Add Shop") { addShopDialog() })
+        head.addView(primaryButton(t("＋ Add Shop", "＋ দোকান যোগ")) { addShopDialog() })
         content.addView(head)
 
         if (Store.shops.isEmpty()) {
-            content.addView(label("No shops yet. Tap “Add Shop” to start.", 14f, MUTED), lp(20))
+            content.addView(label(t("No shops yet. Tap Add Shop to start.", "এখনো কোনো দোকান নেই। দোকান যোগ করে শুরু করুন।"), 14f, MUTED), lp(20))
             return
         }
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -193,7 +243,7 @@ class MainActivity : Activity() {
             top.addView(label(shop.name, 16f, TEXT, true),
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             top.addView(label(
-                if (due > 0.5) "Due ${money(due)}" else "Clear",
+                if (due > 0.5) t("Due", "বাকি") + " ${money(due)}" else t("Clear", "পরিশোধিত"),
                 14f, if (due > 0.5) RED else GREEN, true))
             row.addView(top)
             val sub = listOf(shop.address, shop.phone).filter { it.isNotBlank() }.joinToString(" · ")
@@ -428,7 +478,7 @@ class MainActivity : Activity() {
     // ------------------------------------------------------------ Products
 
     private fun pageProducts() {
-        content.addView(label("Products (${Store.products.size})", 18f, TEXT, true))
+        content.addView(label(t("Products", "পণ্য") + " (${Store.products.size})", 18f, TEXT, true))
         content.addView(label("Full product list with price. Add a product with its price; " +
             "it appears in memo selection automatically.", 13f, MUTED), lp(6))
 
@@ -540,7 +590,7 @@ class MainActivity : Activity() {
     // ------------------------------------------------------------ Calculator
 
     private fun pageCalculator() {
-        content.addView(label("Calculator", 18f, TEXT, true))
+        content.addView(label(t("Calculator", "ক্যালকুলেটর"), 18f, TEXT, true))
         val displayCard = card()
         calcExpr = ""
         calcDisplay = label("0", 34f, TEXT, true).apply { gravity = Gravity.END }
@@ -584,8 +634,8 @@ class MainActivity : Activity() {
             content.addView(row, lp(8))
         }
 
-        content.addView(primaryButton("🏪  Add Result to Shop") { calcAddToShop() }, lp(12))
-        content.addView(label("Hisab shesh-e result-ta sorasori dokaner collection-e add kora jabe.",
+        content.addView(primaryButton(t("🏪  Add Result to Shop", "🏪  ফলাফল দোকানে যোগ করুন")) { calcAddToShop() }, lp(12))
+        content.addView(label(t("Add the result directly to a shop collection.", "হিসাব শেষে ফলাফল সরাসরি দোকানের সংগ্রহে যোগ করা যাবে।"),
             13f, MUTED), lp(10))
     }
 
@@ -607,8 +657,8 @@ class MainActivity : Activity() {
 
     private fun calcAddToShop() {
         val value = evaluate(calcExpr)
-        if (value == null || value <= 0) { toast("Age calculator-e hisab koro"); return }
-        if (Store.shops.isEmpty()) { toast("Age dokan add koro (Shops tab)"); showTab(1); return }
+        if (value == null || value <= 0) { toast(t("Calculate something first", "আগে হিসাব করুন")); return }
+        if (Store.shops.isEmpty()) { toast(t("Add a shop first (Shops tab)", "আগে দোকান যোগ করুন")); showTab(1); return }
         val names = Store.shops.map { "${it.name}  (Due ${money(Store.shopDue(it.id))})" }.toTypedArray()
         AlertDialog.Builder(this)
             .setTitle("Add ${money(value)} to which shop?")
@@ -675,32 +725,32 @@ class MainActivity : Activity() {
     // ------------------------------------------------------------ Report
 
     private fun pageReport() {
-        content.addView(label("Daily Report", 18f, TEXT, true))
+        content.addView(label(t("Daily Report", "দৈনিক রিপোর্ট"), 18f, TEXT, true))
         content.addView(label(Store.today(), 13f, MUTED), lp(4))
 
         val card1 = card()
-        card1.addView(reportRow("Memo total today", money(Store.todayMemoTotal())))
+        card1.addView(reportRow(t("Memo total today", "আজকের মেমো মোট"), money(Store.todayMemoTotal())))
         card1.addView(divider(), lp(8))
-        card1.addView(reportRow("Collection today", money(Store.todayCollection())), lp(8))
+        card1.addView(reportRow(t("Collection today", "আজকের সংগ্রহ"), money(Store.todayCollection())), lp(8))
         card1.addView(divider(), lp(8))
-        card1.addView(reportRow("Delivered memos", "${Store.todayDeliveries()}"), lp(8))
+        card1.addView(reportRow(t("Delivered memos", "ডেলিভারি হওয়া মেমো"), "${Store.todayDeliveries()}"), lp(8))
         card1.addView(divider(), lp(8))
-        card1.addView(reportRow("Pending deliveries", "${Store.pendingDeliveries()}"), lp(8))
+        card1.addView(reportRow(t("Pending deliveries", "বাকি ডেলিভারি"), "${Store.pendingDeliveries()}"), lp(8))
         content.addView(card1, lp(14))
 
         val card2 = card()
-        card2.addView(label("Total Due (All Shops)", 13f, MUTED, true))
+        card2.addView(label(t("Total Due (All Shops)", "মোট বাকি (সব দোকান)"), 13f, MUTED, true))
         card2.addView(label(money(Store.totalDue()), 28f, RED, true), lp(4))
         content.addView(card2, lp(12))
 
-        content.addView(label("Top Due Shops", 15f, TEXT, true), lp(16))
+        content.addView(label(t("Top Due Shops", "সবচেয়ে বেশি বাকি দোকান"), 15f, TEXT, true), lp(16))
         val top = Store.shops
             .map { it to Store.shopDue(it.id) }
             .filter { it.second > 0.5 }
             .sortedByDescending { it.second }
             .take(3)
         if (top.isEmpty()) {
-            content.addView(label("No due. Sob dokan clear! 🎉", 14f, GREEN, true), lp(8))
+            content.addView(label(t("No due. All shops clear! 🎉", "কোনো বাকি নেই। সব দোকান পরিশোধিত! 🎉"), 14f, GREEN, true), lp(8))
         } else {
             top.forEach { (shop, due) ->
                 val row = card()
@@ -714,8 +764,41 @@ class MainActivity : Activity() {
                 content.addView(row, lp(8))
             }
         }
-        content.addView(label("About: Karbar by MD SADIQUL ISLAM · Gaibandha Govt. College",
-            12f, MUTED), lp(16))
+        content.addView(developerCard(), lp(16))
+    }
+
+    private fun developerCard(): View {
+        val c = card()
+        c.background = GradientDrawable(
+            GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(Color.parseColor("#063F2E"), GREEN)
+        ).apply { cornerRadius = dp(18).toFloat() }
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val photo = ImageView(this).apply {
+            setImageResource(R.drawable.about)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = rounded(Color.WHITE, 18)
+            clipToOutline = true
+            elevation = dp(4).toFloat()
+        }
+        row.addView(photo, LinearLayout.LayoutParams(dp(72), dp(72)))
+        val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        texts.addView(label(t("About the Developer", "ডেভেলপার সম্পর্কে"), 13f,
+            Color.parseColor("#F5C542"), true))
+        texts.addView(label("MD SADIQUL ISLAM", 18f, Color.WHITE, true), lp(3))
+        texts.addView(label(
+            t("App Developer & Builder\nGaibandha Govt. College (Degree, 2nd Year)",
+              "অ্যাপ ডেভেলপার ও বিল্ডার\nগাইবান্ধা সরকারি কলেজ (ডিগ্রি, ২য় বর্ষ)"),
+            12.5f, Color.parseColor("#D8F3E6")), lp(4))
+        texts.addView(label("mdsadikul0islam@gmail.com · github.com/sadhin4200",
+            11.5f, Color.parseColor("#F5C542"), true), lp(5))
+        row.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            .apply { leftMargin = dp(14) })
+        c.addView(row)
+        return c
     }
 
     private fun reportRow(title: String, value: String): View {
@@ -762,6 +845,13 @@ class MainActivity : Activity() {
 
     private fun statCard(title: String, value: String, color: Int): View {
         val c = card()
+        c.background = rounded(
+            when (color) {
+                GREEN -> Color.parseColor("#D9F2E4")
+                AMBER -> Color.parseColor("#FDEBD2")
+                RED -> Color.parseColor("#FBE0E0")
+                else -> Color.parseColor("#E3ECFF")
+            }, 18, BORDER)
         c.addView(label(title, 12f, MUTED, true))
         c.addView(label(value, 20f, color, true), lp(4))
         return c
