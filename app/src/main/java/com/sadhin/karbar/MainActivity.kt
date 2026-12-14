@@ -92,7 +92,7 @@ class MainActivity : Activity() {
             clipToOutline = true
             elevation = dp(4).toFloat()
         }
-        header.addView(logo, LinearLayout.LayoutParams(dp(54), dp(54)).apply {
+        header.addView(logo, LinearLayout.LayoutParams(dp(66), dp(66)).apply {
             rightMargin = dp(12)
         })
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -968,5 +968,5 @@ class MainActivity : Activity() {
         if (abs(value % 1) < 0.0000001) value.toLong().toString()
         else String.format(Locale.US, "%.2f", value).trimEnd('0').trimEnd('.')
 
-    private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).showAnimated()
+    private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
 }
