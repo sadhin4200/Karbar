@@ -219,6 +219,8 @@ class MainActivity : Activity() {
         content.addView(actions, lp(12))
 
         content.addView(secondaryButton(t("🧮  Calculator — add result to a shop", "🧮  ক্যালকুলেটর — হিসাব করে দোকানে যোগ")) { showTab(3) }, lp(10))
+        content.addView(secondaryButton(
+            t("🧾  Transaction History", "🧾  লেনদেনের ইতিহাস")) { historyPopup() }, lp(10))
         content.addView(developerCard(), lp(14))
         content.addView(label(t("Tap a shop in the Shops tab to create a memo, confirm delivery and collect payment.", "দোকান ট্যাবে কোনো দোকানে চাপ দিয়ে মেমো তৈরি, ডেলিভারি নিশ্চিত ও টাকা সংগ্রহ করুন।"),
             13f, MUTED), lp(14))
