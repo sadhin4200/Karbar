@@ -221,7 +221,6 @@ class MainActivity : Activity() {
         content.addView(secondaryButton(t("🧮  Calculator — add result to a shop", "🧮  ক্যালকুলেটর — হিসাব করে দোকানে যোগ")) { showTab(3) }, lp(10))
         content.addView(secondaryButton(
             t("🧾  Transaction History", "🧾  লেনদেনের ইতিহাস")) { historyPopup() }, lp(10))
-        content.addView(developerCard(), lp(14))
         content.addView(label(t("Tap a shop in the Shops tab to create a memo, confirm delivery and collect payment.", "দোকান ট্যাবে কোনো দোকানে চাপ দিয়ে মেমো তৈরি, ডেলিভারি নিশ্চিত ও টাকা সংগ্রহ করুন।"),
             13f, MUTED), lp(14))
     }
@@ -839,8 +838,7 @@ class MainActivity : Activity() {
             Color.parseColor("#FFB03A"), true))
         texts.addView(label("MD SADIQUL ISLAM", 18f, Color.WHITE, true), lp(3))
         texts.addView(label(
-            t("App Developer & Builder\nGaibandha Govt. College (Degree, 2nd Year)",
-              "অ্যাপ ডেভেলপার ও বিল্ডার\nগাইবান্ধা সরকারি কলেজ (ডিগ্রি, ২য় বর্ষ)"),
+            t("App Developer & Builder", "অ্যাপ ডেভেলপার ও বিল্ডার"),
             12.5f, Color.parseColor("#D6E4FF")), lp(4))
         texts.addView(label("mdsadikul0islam@gmail.com · github.com/sadhin4200",
             11.5f, Color.parseColor("#FFB03A"), true), lp(5))

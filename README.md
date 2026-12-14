@@ -27,7 +27,6 @@ Open the **Actions** tab → **Build APK** → when it finishes, download
 
 **MD SADIQUL ISLAM** — App Developer & Builder
 
-Degree student (2nd year) at Gaibandha Govt. College. I build practical
 Android applications that solve everyday problems with clean design, fast
 performance and a polished user experience.
 
