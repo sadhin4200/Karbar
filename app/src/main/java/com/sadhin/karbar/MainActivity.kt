@@ -22,6 +22,8 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import java.text.NumberFormat
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
 
@@ -97,7 +99,18 @@ class MainActivity : Activity() {
         })
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         titles.addView(label("Karbar", 24f, Color.WHITE, true))
-        titles.addView(label(t("Sales · Delivery · Collection", "বিক্রয় · ডেলিভারি · সংগ্রহ"), 12f, Color.parseColor("#BFE6D6")))
+        titles.addView(label(t("Sales · Delivery · Collection", "বিক্রয় · ডেলিভারি · সংগ্রহ"), 12f, Color.parseColor("#CFE0FF")))
+        val clock = label("", 12.5f, Color.parseColor("#FFB03A"), true)
+        titles.addView(clock, lp(3))
+        val tick = object : Runnable {
+            override fun run() {
+                clock.text = "🕐 " + SimpleDateFormat(
+                    if (langBn) "dd MMM yyyy · hh:mm:ss a" else "dd MMM yyyy · hh:mm:ss a",
+                    Locale.US).format(Date())
+                clock.postDelayed(this, 1000)
+            }
+        }
+        clock.post(tick)
         header.addView(titles, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val langSwitch = TextView(this).apply {
             text = if (langBn) "EN" else "বাংলা"
@@ -321,7 +334,7 @@ class MainActivity : Activity() {
                 setPadding(0, dp(8), 0, dp(8))
             }
             val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            texts.addView(label("Memo ${memo.date} · ${memo.items.size} items", 14f, TEXT, true))
+            texts.addView(label("Memo ${dateTime(memo.id)} · ${memo.items.size} items", 14f, TEXT, true))
             texts.addView(label(
                 memo.items.joinToString(", ") { "${it.name} ×${it.qty}" }, 12f, MUTED), lp(2))
             row.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -349,7 +362,7 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.HORIZONTAL
                 setPadding(0, dp(8), 0, dp(8))
             }
-            row.addView(label("Payment ${pay.date} · ${pay.method}", 14f, TEXT),
+            row.addView(label("Payment ${dateTime(pay.id)} · ${pay.method}", 14f, TEXT),
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             row.addView(label(money(pay.amount), 14f, GREEN, true))
             history.addView(row)
@@ -774,7 +787,7 @@ class MainActivity : Activity() {
 
     private fun pageReport() {
         content.addView(label(t("Daily Report", "দৈনিক রিপোর্ট"), 18f, TEXT, true))
-        content.addView(label(Store.today(), 13f, MUTED), lp(4))
+        content.addView(label(dateTime(System.currentTimeMillis()), 13f, MUTED, true), lp(4))
 
         val card1 = card()
         card1.addView(reportRow(t("Memo total today", "আজকের মেমো মোট"), money(Store.todayMemoTotal())))
@@ -957,6 +970,9 @@ class MainActivity : Activity() {
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
     }
+
+    private fun dateTime(ts: Long): String =
+        SimpleDateFormat("dd MMM yyyy · hh:mm a", Locale.US).format(Date(ts))
 
     private fun money(value: Double): String {
         val fmt = NumberFormat.getNumberInstance(Locale("en", "IN"))
