@@ -38,7 +38,7 @@ class MainActivity : Activity() {
     companion object {
         val GREEN = Color.parseColor("#0B3D91")
         val GREEN_DARK = Color.parseColor("#071F4D")
-        val GREEN_LIGHT = Color.parseColor("#E4EDFF")
+        val GREEN_LIGHT = Color.parseColor("#CCE4EDFF")
         val BG = Color.parseColor("#F4F7FF")
         val CARD = Color.WHITE
         val TEXT = Color.parseColor("#12211B")
@@ -74,7 +74,12 @@ class MainActivity : Activity() {
     private fun buildRoot(): View {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(BG)
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.parseColor("#DCE9FF"), Color.parseColor("#EEF3FF"),
+                    Color.parseColor("#FFE9D2"), Color.parseColor("#E2F0FF"))
+            )
+            setPadding(dp(14), dp(14), dp(14), dp(12))
         }
         // Header
         val header = LinearLayout(this).apply {
@@ -83,22 +88,25 @@ class MainActivity : Activity() {
             background = GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
                 intArrayOf(Color.parseColor("#071F4D"), GREEN, Color.parseColor("#1E6BFF"))
-            )
-            setPadding(dp(16), dp(12), dp(16), dp(12))
+            ).apply {
+                cornerRadius = dp(26).toFloat()
+                setStroke(dp(1), Color.parseColor("#88FFFFFF"))
+            }
+            setPadding(dp(14), dp(14), dp(14), dp(14))
             elevation = dp(6).toFloat()
         }
         val logo = ImageView(this).apply {
-            setImageResource(R.drawable.logo)
-            scaleType = ImageView.ScaleType.CENTER_CROP
+            setImageResource(R.drawable.wordmark)
+            scaleType = ImageView.ScaleType.FIT_CENTER
             background = rounded(Color.WHITE, 16)
             clipToOutline = true
             elevation = dp(4).toFloat()
+            setPadding(dp(8), dp(6), dp(8), dp(6))
         }
-        header.addView(logo, LinearLayout.LayoutParams(dp(66), dp(66)).apply {
+        header.addView(logo, LinearLayout.LayoutParams(dp(148), dp(64)).apply {
             rightMargin = dp(12)
         })
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        titles.addView(label("Karbar", 24f, Color.WHITE, true))
         titles.addView(label(t("Sales · Delivery · Collection", "বিক্রয় · ডেলিভারি · সংগ্রহ"), 12f, Color.parseColor("#CFE0FF")))
         val clock = label("", 12.5f, Color.parseColor("#FFB03A"), true)
         titles.addView(clock, lp(3))
@@ -134,7 +142,7 @@ class MainActivity : Activity() {
 
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(14), dp(16), dp(10))
+            setPadding(dp(2), dp(14), dp(2), dp(10))
         }
         root.addView(content, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
@@ -142,9 +150,15 @@ class MainActivity : Activity() {
         // Bottom navigation
         val nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(Color.WHITE)
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.parseColor("#E6FFFFFF"), Color.parseColor("#B8FFFFFF"))
+            ).apply {
+                cornerRadius = dp(26).toFloat()
+                setStroke(dp(1), Color.WHITE)
+            }
             setPadding(dp(6), dp(8), dp(6), dp(10))
-            elevation = dp(8).toFloat()
+            elevation = dp(10).toFloat()
         }
         val tabs = if (langBn) listOf(
             "🏠\nহোম", "🏪\nদোকান", "📦\nপণ্য", "🧮\nক্যালকুলেটর", "📊\nরিপোর্ট"
@@ -959,19 +973,25 @@ class MainActivity : Activity() {
 
     private fun card(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        background = rounded(CARD, 18, BORDER)
+        background = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(Color.parseColor("#D9FFFFFF"), Color.parseColor("#A6FFFFFF"))
+        ).apply {
+            cornerRadius = dp(22).toFloat()
+            setStroke(dp(1), Color.WHITE)
+        }
         setPadding(dp(16), dp(14), dp(16), dp(14))
-        elevation = dp(2).toFloat()
+        elevation = dp(4).toFloat()
     }
 
     private fun statCard(title: String, value: String, color: Int): View {
         val c = card()
         c.background = rounded(
             when (color) {
-                GREEN -> Color.parseColor("#E4EDFF")
-                AMBER -> Color.parseColor("#FDEBD2")
-                RED -> Color.parseColor("#FBE0E0")
-                else -> Color.parseColor("#E3ECFF")
+                GREEN -> Color.parseColor("#CCE4EDFF")
+                AMBER -> Color.parseColor("#CCFDEBD2")
+                RED -> Color.parseColor("#CCFBE0E0")
+                else -> Color.parseColor("#CCE3ECFF")
             }, 18, BORDER)
         c.addView(label(title, 12f, MUTED, true))
         c.addView(label(value, 20f, color, true), lp(4))
@@ -984,7 +1004,14 @@ class MainActivity : Activity() {
         typeface = Typeface.DEFAULT_BOLD
         isAllCaps = false
         setTextColor(Color.WHITE)
-        background = rounded(GREEN, 14)
+        background = GradientDrawable(
+            GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(Color.parseColor("#071F4D"), GREEN, Color.parseColor("#1E6BFF"))
+        ).apply {
+            cornerRadius = dp(999).toFloat()
+            setStroke(dp(1), Color.parseColor("#66FFFFFF"))
+        }
+        elevation = dp(4).toFloat()
         setPadding(dp(16), dp(12), dp(16), dp(12))
         setOnClickListener { onClick() }
     }
@@ -994,8 +1021,8 @@ class MainActivity : Activity() {
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
         typeface = Typeface.DEFAULT_BOLD
         isAllCaps = false
-        setTextColor(GREEN_DARK)
-        background = rounded(GREEN_LIGHT, 14, BORDER)
+        setTextColor(GREEN)
+        background = rounded(Color.parseColor("#CCFFFFFF"), 999, GREEN)
         setPadding(dp(16), dp(12), dp(16), dp(12))
         setOnClickListener { onClick() }
     }
