@@ -123,7 +123,7 @@ class MainActivity : Activity() {
         val langSwitch = TextView(this).apply {
             text = if (langBn) "EN" else "বাংলা"
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = Typeface.create("serif", Typeface.BOLD)
             setTextColor(GREEN_DARK)
             gravity = Gravity.CENTER
             background = rounded(Color.parseColor("#FF9E00"), 999)
@@ -193,7 +193,7 @@ class MainActivity : Activity() {
         tabButtons.forEachIndexed { idx, b ->
             val active = idx == i
             b.setTextColor(if (active) GREEN else MUTED)
-            b.typeface = if (active) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            b.typeface = if (active) Typeface.create("serif", Typeface.BOLD) else Typeface.create("serif", Typeface.NORMAL)
             b.background = if (active) rounded(GREEN_LIGHT, 14) else null
         }
         content.removeAllViews()
@@ -691,7 +691,7 @@ class MainActivity : Activity() {
                 val b = Button(this).apply {
                     text = key
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
-                    typeface = Typeface.DEFAULT_BOLD
+                    typeface = Typeface.create("serif", Typeface.BOLD)
                     isAllCaps = false
                     setTextColor(when (key) {
                         "=", "÷", "×", "−", "+", "%" -> Color.WHITE
@@ -966,9 +966,10 @@ class MainActivity : Activity() {
     private fun label(text: String, size: Float, color: Int, bold: Boolean = false) =
         TextView(this).apply {
             this.text = text
+            typeface = Typeface.create("serif", if (bold) Typeface.BOLD else Typeface.NORMAL)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
             setTextColor(color)
-            if (bold) typeface = Typeface.DEFAULT_BOLD
+            if (bold) typeface = Typeface.create("serif", Typeface.BOLD)
         }
 
     private fun card(): LinearLayout = LinearLayout(this).apply {
@@ -1001,7 +1002,7 @@ class MainActivity : Activity() {
     private fun primaryButton(text: String, onClick: () -> Unit) = Button(this).apply {
         this.text = text
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-        typeface = Typeface.DEFAULT_BOLD
+        typeface = Typeface.create("serif", Typeface.BOLD)
         isAllCaps = false
         setTextColor(Color.WHITE)
         background = GradientDrawable(
@@ -1019,7 +1020,7 @@ class MainActivity : Activity() {
     private fun secondaryButton(text: String, onClick: () -> Unit) = Button(this).apply {
         this.text = text
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-        typeface = Typeface.DEFAULT_BOLD
+        typeface = Typeface.create("serif", Typeface.BOLD)
         isAllCaps = false
         setTextColor(GREEN)
         background = rounded(Color.parseColor("#CCFFFFFF"), 999, GREEN)
@@ -1030,7 +1031,7 @@ class MainActivity : Activity() {
     private fun smallButton(text: String) = Button(this).apply {
         this.text = text
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-        typeface = Typeface.DEFAULT_BOLD
+        typeface = Typeface.create("serif", Typeface.BOLD)
         isAllCaps = false
         setTextColor(GREEN_DARK)
         background = rounded(GREEN_LIGHT, 12, BORDER)
