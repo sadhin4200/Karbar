@@ -319,8 +319,12 @@ class MainActivity : Activity() {
         actions.addView(primaryButton("🧾 New Memo") { newMemoPopup(shop) }, weightLp(right = 8))
         actions.addView(primaryButton("💰 Collect") { collectDialog(shop) }, weightLp())
         box.addView(actions, lp(14))
+        box.addView(secondaryButton(
+            t("🧾  This Shop's Full History", "🧾  এই দোকানের পুরো ইতিহাস")) {
+            historyPopup(shop)
+        }, lp(10))
 
-        box.addView(label("Recent Memos & Payments", 15f, TEXT, true), lp(16))
+        box.addView(label(t("Recent Memos & Payments", "সাম্প্রতিক মেমো ও পেমেন্ট"), 15f, TEXT, true), lp(16))
         val history = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val shopMemos = Store.memos.filter { it.shopId == shop.id }.sortedByDescending { it.id }
         val shopPays = Store.payments.filter { it.shopId == shop.id }.sortedByDescending { it.id }
@@ -845,7 +849,7 @@ class MainActivity : Activity() {
             clipToOutline = true
             elevation = dp(4).toFloat()
         }
-        row.addView(photo, LinearLayout.LayoutParams(dp(72), dp(72)))
+        row.addView(photo, LinearLayout.LayoutParams(dp(88), dp(88)))
         val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         texts.addView(label(t("About the Developer", "ডেভেলপার সম্পর্কে"), 13f,
             Color.parseColor("#FFB03A"), true))
