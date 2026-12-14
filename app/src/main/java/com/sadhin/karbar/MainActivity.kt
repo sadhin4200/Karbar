@@ -789,6 +789,63 @@ class MainActivity : Activity() {
 
     // ------------------------------------------------------------ Report
 
+    private fun historyPopup(onlyShop: Shop? = null) {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+        }
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        class Entry(val time: Long, val title: String, val sub: String,
+                    val amount: String, val color: Int)
+        val entries = mutableListOf<Entry>()
+        Store.memos.filter { onlyShop == null || it.shopId == onlyShop.id }.forEach { memo ->
+            val shopName = Store.shops.firstOrNull { it.id == memo.shopId }?.name ?: "?"
+            entries.add(Entry(memo.id,
+                "🧾 " + t("Memo", "মেমো") + " — $shopName",
+                dateTime(memo.id) + " · " + if (memo.delivered)
+                    t("Delivered", "ডেলিভারি হয়েছে") else t("Pending", "বাকি আছে"),
+                money(memo.total), if (memo.delivered) GREEN else AMBER))
+        }
+        Store.payments.filter { onlyShop == null || it.shopId == onlyShop.id }.forEach { pay ->
+            val shopName = Store.shops.firstOrNull { it.id == pay.shopId }?.name ?: "?"
+            entries.add(Entry(pay.id,
+                "💰 " + t("Collection", "সংগ্রহ") + " — $shopName",
+                dateTime(pay.id) + " · " + pay.method,
+                money(pay.amount), GREEN))
+        }
+        entries.sortedByDescending { it.time }.forEach { e ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(8), 0, dp(8))
+            }
+            val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            texts.addView(label(e.title, 14.5f, TEXT, true))
+            texts.addView(label(e.sub, 12f, MUTED), lp(2))
+            row.addView(texts, LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(label(e.amount, 15f, e.color, true))
+            list.addView(row)
+            list.addView(divider())
+        }
+        if (entries.isEmpty()) {
+            list.addView(label(t("No transactions yet", "এখনো কোনো লেনদেন নেই"), 14f, MUTED))
+        }
+        val scroll = ScrollView(this).apply {
+            addView(list)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(440))
+        }
+        box.addView(scroll)
+        AlertDialog.Builder(this)
+            .setTitle(if (onlyShop != null)
+                t("History", "ইতিহাস") + " — " + onlyShop.name
+                else t("Transaction History", "লেনদেনের ইতিহাস"))
+            .setView(box)
+            .setPositiveButton(t("Close", "বন্ধ করুন"), null)
+            .showAnimated()
+    }
+
     private fun pageReport() {
         content.addView(label(t("Daily Report", "দৈনিক রিপোর্ট"), 18f, TEXT, true))
         content.addView(label(dateTime(System.currentTimeMillis()), 13f, MUTED, true), lp(4))
