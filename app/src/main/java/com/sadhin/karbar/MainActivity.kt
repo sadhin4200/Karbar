@@ -34,10 +34,10 @@ import kotlin.math.abs
 class MainActivity : Activity() {
 
     companion object {
-        val GREEN = Color.parseColor("#0B6B4F")
-        val GREEN_DARK = Color.parseColor("#084C38")
-        val GREEN_LIGHT = Color.parseColor("#E6F4EE")
-        val BG = Color.parseColor("#F4F7F5")
+        val GREEN = Color.parseColor("#0B3D91")
+        val GREEN_DARK = Color.parseColor("#071F4D")
+        val GREEN_LIGHT = Color.parseColor("#E4EDFF")
+        val BG = Color.parseColor("#F4F7FF")
         val CARD = Color.WHITE
         val TEXT = Color.parseColor("#12211B")
         val MUTED = Color.parseColor("#64756C")
@@ -80,7 +80,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             background = GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Color.parseColor("#063F2E"), GREEN, Color.parseColor("#12A150"))
+                intArrayOf(Color.parseColor("#071F4D"), GREEN, Color.parseColor("#1E6BFF"))
             )
             setPadding(dp(16), dp(12), dp(16), dp(12))
             elevation = dp(6).toFloat()
@@ -105,7 +105,7 @@ class MainActivity : Activity() {
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(GREEN_DARK)
             gravity = Gravity.CENTER
-            background = rounded(Color.parseColor("#F5C542"), 999)
+            background = rounded(Color.parseColor("#FF9E00"), 999)
             setPadding(dp(14), dp(8), dp(14), dp(8))
             isClickable = true
             setOnClickListener {
@@ -818,7 +818,7 @@ class MainActivity : Activity() {
         val c = card()
         c.background = GradientDrawable(
             GradientDrawable.Orientation.LEFT_RIGHT,
-            intArrayOf(Color.parseColor("#063F2E"), GREEN)
+            intArrayOf(Color.parseColor("#071F4D"), GREEN)
         ).apply { cornerRadius = dp(18).toFloat() }
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -834,14 +834,14 @@ class MainActivity : Activity() {
         row.addView(photo, LinearLayout.LayoutParams(dp(72), dp(72)))
         val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         texts.addView(label(t("About the Developer", "ডেভেলপার সম্পর্কে"), 13f,
-            Color.parseColor("#F5C542"), true))
+            Color.parseColor("#FFB03A"), true))
         texts.addView(label("MD SADIQUL ISLAM", 18f, Color.WHITE, true), lp(3))
         texts.addView(label(
             t("App Developer & Builder\nGaibandha Govt. College (Degree, 2nd Year)",
               "অ্যাপ ডেভেলপার ও বিল্ডার\nগাইবান্ধা সরকারি কলেজ (ডিগ্রি, ২য় বর্ষ)"),
-            12.5f, Color.parseColor("#D8F3E6")), lp(4))
+            12.5f, Color.parseColor("#D6E4FF")), lp(4))
         texts.addView(label("mdsadikul0islam@gmail.com · github.com/sadhin4200",
-            11.5f, Color.parseColor("#F5C542"), true), lp(5))
+            11.5f, Color.parseColor("#FFB03A"), true), lp(5))
         row.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             .apply { leftMargin = dp(14) })
         c.addView(row)
@@ -894,7 +894,7 @@ class MainActivity : Activity() {
         val c = card()
         c.background = rounded(
             when (color) {
-                GREEN -> Color.parseColor("#D9F2E4")
+                GREEN -> Color.parseColor("#E4EDFF")
                 AMBER -> Color.parseColor("#FDEBD2")
                 RED -> Color.parseColor("#FBE0E0")
                 else -> Color.parseColor("#E3ECFF")
