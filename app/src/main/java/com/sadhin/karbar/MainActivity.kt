@@ -95,18 +95,8 @@ class MainActivity : Activity() {
             setPadding(dp(14), dp(14), dp(14), dp(14))
             elevation = dp(6).toFloat()
         }
-        val logo = ImageView(this).apply {
-            setImageResource(R.drawable.wordmark)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            background = rounded(Color.WHITE, 16)
-            clipToOutline = true
-            elevation = dp(4).toFloat()
-            setPadding(dp(8), dp(6), dp(8), dp(6))
-        }
-        header.addView(logo, LinearLayout.LayoutParams(dp(148), dp(64)).apply {
-            rightMargin = dp(12)
-        })
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        titles.addView(label("Karbar", 26f, Color.WHITE, true))
         titles.addView(label(t("Sales · Delivery · Collection", "বিক্রয় · ডেলিভারি · সংগ্রহ"), 12f, Color.parseColor("#CFE0FF")))
         val clock = label("", 12.5f, Color.parseColor("#FFB03A"), true)
         titles.addView(clock, lp(3))
